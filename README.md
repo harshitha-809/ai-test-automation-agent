@@ -136,7 +136,7 @@ ai_test_agent/
 ## Quickstart
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/ai-test-automation-agent.git
+git clone https://github.com/harshitha-809/ai-test-automation-agent.git
 cd ai-test-automation-agent
 pip install -r requirements.txt
 
