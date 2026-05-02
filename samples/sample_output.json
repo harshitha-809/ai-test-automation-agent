@@ -1,0 +1,208 @@
+{
+  "success": true,
+  "pipeline": {
+    "stages_completed": ["INGEST", "ANALYZE", "TRIAGE", "EVALUATE", "REPORT"],
+    "failed_at": null,
+    "error": null,
+    "timings_ms": {
+      "INGEST": 0.4,
+      "ANALYZE": 3821.2,
+      "TRIAGE": 1.1,
+      "EVALUATE": 0.8,
+      "REPORT": 0.2
+    }
+  },
+  "input_stats": {
+    "char_count": 1482,
+    "line_count": 52,
+    "blank_lines": 12,
+    "input_hash": "a3f9c12d8b1e",
+    "detected_type": "code"
+  },
+  "report": {
+    "request_id": "a3f9c12d",
+    "summary": "Python module with 7 bugs spanning security, resource management, error handling, and logic flaws. The UserSession class exposes auth tokens in repr output — a critical security issue. Several functions lack input validation and proper error propagation.",
+    "bugs": [
+      {
+        "id": "BUG-001",
+        "severity": "critical",
+        "line": "44",
+        "description": "UserSession.__repr__ exposes the auth token in plain text, which will appear in any log output, stack traces, or debug prints.",
+        "fix": "Mask the token in __repr__: return f\"UserSession(user_id={self.user_id}, token=***)\""
+      },
+      {
+        "id": "BUG-002",
+        "severity": "high",
+        "line": "48",
+        "description": "is_valid() always returns True regardless of token state — no expiry or validity check performed.",
+        "fix": "Implement actual validation: check token format, expiry timestamp, and revocation list."
+      },
+      {
+        "id": "BUG-003",
+        "severity": "high",
+        "line": "7",
+        "description": "ZeroDivisionError raised when numbers is an empty list.",
+        "fix": "Add guard: if not numbers: return 0.0"
+      },
+      {
+        "id": "BUG-004",
+        "severity": "high",
+        "line": "22",
+        "description": "File handle opened but never closed — resource leak on any code path.",
+        "fix": "Use context manager: with open(filename) as f: return f.read()"
+      },
+      {
+        "id": "BUG-005",
+        "severity": "medium",
+        "line": "27",
+        "description": "int() raises ValueError on non-numeric input with no exception handling.",
+        "fix": "Wrap in try/except ValueError and return a meaningful error or default."
+      },
+      {
+        "id": "BUG-006",
+        "severity": "medium",
+        "line": "34",
+        "description": "UnboundLocalError: discount variable undefined if user_type does not match any branch.",
+        "fix": "Add else clause: else: discount = 0.0 — or raise ValueError for unknown user_type."
+      },
+      {
+        "id": "BUG-007",
+        "severity": "low",
+        "line": "15",
+        "description": "find_user returns None implicitly when user not found — callers may not handle this.",
+        "fix": "Add explicit return None and document the None return in the function docstring."
+      }
+    ],
+    "test_cases": [
+      {
+        "id": "TC-001",
+        "name": "calculate_average raises no error on empty input",
+        "type": "edge",
+        "input": "calculate_average([])",
+        "expected": "Returns 0.0 without raising ZeroDivisionError",
+        "priority": "high"
+      },
+      {
+        "id": "TC-002",
+        "name": "calculate_average returns correct value",
+        "type": "unit",
+        "input": "calculate_average([10, 20, 30])",
+        "expected": "20.0",
+        "priority": "medium"
+      },
+      {
+        "id": "TC-003",
+        "name": "find_user returns None when user not found",
+        "type": "negative",
+        "input": "find_user([{'id': 1}], 99)",
+        "expected": "None",
+        "priority": "medium"
+      },
+      {
+        "id": "TC-004",
+        "name": "read_config does not leak file handles",
+        "type": "unit",
+        "input": "read_config('config.json') called 1000 times",
+        "expected": "No ResourceWarning; OS file descriptor count stable",
+        "priority": "high"
+      },
+      {
+        "id": "TC-005",
+        "name": "parse_age handles non-numeric input gracefully",
+        "type": "negative",
+        "input": "parse_age('abc')",
+        "expected": "Raises ValueError with descriptive message, not bare exception",
+        "priority": "high"
+      },
+      {
+        "id": "TC-006",
+        "name": "get_discount with unknown user_type",
+        "type": "edge",
+        "input": "get_discount(100, 'vip')",
+        "expected": "Returns 100 (0% discount) or raises ValueError — not UnboundLocalError",
+        "priority": "high"
+      },
+      {
+        "id": "TC-007",
+        "name": "UserSession token not exposed in repr",
+        "type": "unit",
+        "input": "repr(UserSession('u1', 'secret-token-xyz'))",
+        "expected": "String does not contain 'secret-token-xyz'",
+        "priority": "high"
+      },
+      {
+        "id": "TC-008",
+        "name": "UserSession is_valid rejects expired token",
+        "type": "integration",
+        "input": "UserSession with expired token timestamp",
+        "expected": "is_valid() returns False",
+        "priority": "high"
+      }
+    ],
+    "suggestions": [
+      "Add type hints to all function signatures to catch type errors at static analysis time.",
+      "Use a secrets manager (e.g. AWS Secrets Manager) rather than storing tokens in object attributes.",
+      "Replace bare open() calls with pathlib.Path.read_text() which encourages context manager usage.",
+      "Add a @dataclass or Pydantic model for User to enforce schema at the boundary.",
+      "Set up pre-commit hooks with flake8/ruff and bandit (security linter) to catch these issues before review."
+    ],
+    "scores": {
+      "quality": 47,
+      "coverage": 88,
+      "security": 43,
+      "overall": 61,
+      "breakdown": {
+        "bug_count": 7,
+        "test_count": 8,
+        "has_critical": true,
+        "test_types_found": ["edge", "unit", "negative", "integration"]
+      }
+    },
+    "metadata": {
+      "elapsed_seconds": 3.82,
+      "focus": "full",
+      "language": "python",
+      "model": "claude-3-5-haiku-20241022"
+    }
+  },
+  "triage": {
+    "critical_count": 1,
+    "priority_queue": [
+      {
+        "id": "BUG-001", "severity": "critical", "risk_score": 100,
+        "fix_urgency": "immediate", "failure_patterns": ["security"],
+        "description": "UserSession.__repr__ exposes auth token in logs.",
+        "fix": "Mask token in __repr__", "line": "44"
+      },
+      {
+        "id": "BUG-002", "severity": "high", "risk_score": 75,
+        "fix_urgency": "urgent", "failure_patterns": ["security", "logic"],
+        "description": "is_valid() always returns True.",
+        "fix": "Implement real validation", "line": "48"
+      },
+      {
+        "id": "BUG-004", "severity": "high", "risk_score": 75,
+        "fix_urgency": "urgent", "failure_patterns": ["resource_leak"],
+        "description": "File handle never closed.", "fix": "Use context manager", "line": "22"
+      }
+    ],
+    "failure_patterns": { "security": 2, "logic": 2, "arithmetic": 1, "resource_leak": 1, "error_handling": 1 },
+    "recommended_action": "IMMEDIATE: Patch security vulnerabilities before any release."
+  },
+  "evaluation": {
+    "pass_rate": 0.875,
+    "passed": 7,
+    "failed": 1,
+    "weighted_pass_rate": 0.891,
+    "checks": [
+      { "name": "summary_present",           "category": "COMPLETENESS", "passed": true,  "detail": "Summary exists and is non-trivial.", "weight": 1.0 },
+      { "name": "bugs_have_fixes",            "category": "QUALITY",      "passed": true,  "detail": "All bugs have substantive fixes.", "weight": 2.0 },
+      { "name": "severity_distribution",      "category": "CONSISTENCY",  "passed": true,  "detail": "Severity spread: {critical, high, medium, low}.", "weight": 1.0 },
+      { "name": "test_type_diversity",        "category": "COVERAGE",     "passed": true,  "detail": "Types present: {edge, unit, negative, integration}.", "weight": 1.5 },
+      { "name": "tests_cover_bugs",           "category": "COVERAGE",     "passed": true,  "detail": "8 tests for 7 bugs — adequate.", "weight": 2.0 },
+      { "name": "no_empty_descriptions",      "category": "STRUCTURE",    "passed": true,  "detail": "All items have non-empty descriptions.", "weight": 1.0 },
+      { "name": "scores_present_and_valid",   "category": "COMPLETENESS", "passed": true,  "detail": "All score dimensions present and in 0–100 range.", "weight": 1.5 },
+      { "name": "suggestions_actionable",     "category": "QUALITY",      "passed": false, "detail": "Some suggestions are too vague.", "weight": 0.5 }
+    ]
+  }
+}
