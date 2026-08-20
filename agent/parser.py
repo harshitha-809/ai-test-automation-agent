@@ -83,7 +83,8 @@ class ResponseParser:
     def _normalize(self, data: dict) -> dict:
         data["bugs"] = [self._normalize_bug(b, i) for i, b in enumerate(data["bugs"])]
         data["test_cases"] = [self._normalize_tc(t, i) for i, t in enumerate(data["test_cases"])]
-        data["suggestions"] = [str(s).strip() for s in data["suggestions"] if s]
+        stripped_suggestions = [str(s).strip() for s in data["suggestions"]]
+        data["suggestions"] = [s for s in stripped_suggestions if s]
         return data
 
     def _normalize_bug(self, bug: dict, index: int) -> dict:
