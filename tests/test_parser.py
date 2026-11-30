@@ -111,3 +111,8 @@ class TestNormalization:
         result = parser.parse(raw)
         assert "" not in result["suggestions"]
         assert len(result["suggestions"]) == 2
+
+    def test_none_suggestions_skipped(self, parser):
+        raw = _make_raw({"suggestions": ["good tip", "", "   ", None, "another tip"]})
+        result = parser.parse(raw)
+        assert result["suggestions"] == ["good tip", "another tip"]
